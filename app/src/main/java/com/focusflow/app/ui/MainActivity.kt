@@ -1,15 +1,12 @@
 package com.focusflow.app.ui
 
 import android.Manifest
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.IBinder
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -33,12 +30,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.focusflow.app.FocusFlowApplication
-import com.focusflow.app.service.TimerService
 import com.focusflow.app.ui.screen.MainScreen
 import com.focusflow.app.ui.screen.Screen
 import com.focusflow.app.ui.screen.SplashScreen
 import com.focusflow.app.ui.theme.FocusFlowTheme
-import com.focusflow.app.ui.viewmodel.SchedulerViewModel
+import com.focusflow.app.ui.viewmodel.*
 
 // Define top-level navigation routes
 sealed class RootScreen(val route: String) {
@@ -47,27 +43,10 @@ sealed class RootScreen(val route: String) {
 }
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: SchedulerViewModel by viewModels {
-        val app = application as FocusFlowApplication
-        SchedulerViewModel.Factory(
-            app = app,
-            repository = app.taskRepository,
-            settingsRepository = app.settingsRepository,
-            statsRepository = app.statsRepository,
-            scheduleRepository = app.scheduleRepository
-        )
-    }
-
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-            val binder = service as TimerService.TimerBinder
-            viewModel.setTimerService(binder.getService())
-        }
-
-        override fun onServiceDisconnected(name: ComponentName?) {
-            viewModel.setTimerService(null)
-        }
-    }
+    private val viewModel: TimerViewModel by viewModels()
+    private val calendar: CalendarViewModel by viewModels()
+    private val settings: SettingsViewModel by viewModels()
+    private val stats: StatsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen() // 시스템 스플래시 활성화
@@ -89,15 +68,10 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        // [v1.7.3] 서비스 바인딩을 onCreate로 이동하여 백그라운드/알람 상태에서도 연결 유지
-        Intent(this, TimerService::class.java).also { intent ->
-            bindService(intent, connection, Context.BIND_AUTO_CREATE)
-        }
-
         handleIntent(intent)
 
         setContent {
-            val uiState by viewModel.uiState.collectAsState()
+            val uiState by settings.uiState.collectAsState()
             val darkTheme = when (uiState.darkMode) {
                 1 -> false
                 2 -> true
@@ -145,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     }
                     */
                 }
-                
+
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val navController = rememberNavController()
                     NavHost(navController = navController, startDestination = RootScreen.Splash.route) {
@@ -157,7 +131,7 @@ class MainActivity : ComponentActivity() {
                             })
                         }
                         composable(RootScreen.Main.route) {
-                            MainScreen(viewModel = viewModel, rootNavController = navController)
+                            MainScreen(viewModel, calendar, settings, stats, rootNavController = navController)
                         }
                     }
                 }
@@ -176,7 +150,7 @@ class MainActivity : ComponentActivity() {
             // Deep link handling: navigate to MainScreen and then to the specific tab
             // This assumes MainScreen's internal NavHost can handle the route
             setContent {
-                val uiState by viewModel.uiState.collectAsState()
+                val uiState by settings.uiState.collectAsState()
                 val darkTheme = when (uiState.darkMode) {
                     1 -> false
                     2 -> true
@@ -191,7 +165,7 @@ class MainActivity : ComponentActivity() {
                         val navController = rememberNavController()
                         NavHost(navController = navController, startDestination = RootScreen.Main.route) {
                             composable(RootScreen.Main.route) {
-                                MainScreen(viewModel = viewModel, rootNavController = navController, startRoute = route)
+                                MainScreen(viewModel, calendar, settings, stats, rootNavController = navController, startRoute = route)
                             }
                         }
                     }
@@ -202,22 +176,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        viewModel.refreshToday()
+        stats.refresh()
+        viewModel.ensureTimerService()
         // [정책 5] 앱으로 진입하면 현재 울리는 벨소리/알람을 즉시 중단
         val helper = com.focusflow.app.util.NotificationHelper.getInstance(this)
         helper.stopAllAlerts()
-        
+
         // [v1.8.0] 앱 재진입 시 타이머가 돌고 있지 않다면 선택된 작업 초기화 ("작업을 선택하세요" 상태로 유도)
         if (!viewModel.uiState.value.isTimerActive) {
             viewModel.selectTask(null)
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        // [v1.7.3] 앱 종료 시 바인딩 해제
-        try {
-            unbindService(connection)
-        } catch (e: Exception) {}
     }
 
     private fun handleIntent(intent: Intent) {

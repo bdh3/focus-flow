@@ -1,12 +1,8 @@
 package com.focusflow.app.model
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
 import java.util.UUID
 
-@Entity(tableName = "schedule_blocks")
 data class ScheduleBlock(
-    @PrimaryKey
     val id: String = UUID.randomUUID().toString(),
     val taskTitle: String,
     val startTimeMillis: Long,

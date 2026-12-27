@@ -32,6 +32,14 @@
         android:theme="@style/Theme.FocusFlow"
         tools:targetApi="31">
 
+        <receiver android:name=".widget.TodayWidget" android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget" />
+        </receiver>
+
         <service
             android:name=".service.TimerService"
             android:enabled="true"

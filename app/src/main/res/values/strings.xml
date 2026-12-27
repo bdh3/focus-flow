@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">Focus Flow</string>
+    <string name="widget_name">오늘의 집중</string>
+    <string name="widget_focus">집중 %1$d분 · 휴식 %2$d분</string>
+    <string name="widget_tasks">오늘 작업 %1$d / %2$d 완료</string>
 </resources>

@@ -12,8 +12,8 @@ android {
         applicationId = "com.focusflow.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 51
-        versionName = "1.8.4"
+        versionCode = 52
+        versionName = "2.0.0-beta.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -40,8 +40,16 @@ android {
                 "proguard-rules.pro"
             )
         }
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            if (file("focus-app.keystore").isFile) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -82,7 +90,14 @@ kotlin {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", file("schemas").absolutePath)
+}
+
 dependencies {
+    implementation(libs.gson)
+    testImplementation(libs.junit)
+    testImplementation(libs.sqlite.jdbc)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

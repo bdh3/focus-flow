@@ -1,0 +1,35 @@
+name: Android verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: sdkmanager "platforms;android-34" "build-tools;36.0.0"
+      - run: bash gradlew testDebugUnitTest lintDebug assembleDebug --continue
+      - name: Verify Room schema history
+        run: |
+          test -s app/schemas/com.focusflow.app.data.local.AppDatabase/4.json
+          test -s app/schemas/com.focusflow.app.data.local.AppDatabase/5.json
+          test -s app/schemas/com.focusflow.app.data.local.AppDatabase/6.json
+          git status --porcelain -- app/schemas
+          test -z "$(git status --porcelain -- app/schemas)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-reports
+          path: app/build/reports/

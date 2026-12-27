@@ -12,6 +12,27 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
 
+data class AppSettings(
+    val calendarSyncEnabled: Boolean = false,
+    val vibrationEnabled: Boolean = true,
+    val storedRestMinutes: Int = 0,
+    val storedAlarmIntervalMinutes: Int = 15,
+    val defaultTotalMinutes: Int = 60,
+    val soundEnabled: Boolean = true,
+    val focusVibrationPatternId: String = "focus_default",
+    val restVibrationPatternId: String = "rest_default",
+    val finishVibrationPatternId: String = "double",
+    val focusSoundId: String = "focus_start",
+    val restSoundId: String = "rest_start",
+    val finishSoundId: String = "gentle",
+    val focusRingtoneUri: String? = null,
+    val restRingtoneUri: String? = null,
+    val finishRingtoneUri: String? = null,
+    val darkMode: Int = 0,
+    val fontSizeScale: Float = 1.0f,
+    val useFullScreenAlarm: Boolean = false,
+)
+
 class SettingsRepository(private val context: Context) {
     companion object {
         val CALENDAR_SYNC_ENABLED = booleanPreferencesKey("calendar_sync_enabled")
@@ -35,176 +56,49 @@ class SettingsRepository(private val context: Context) {
         val USE_FULL_SCREEN_ALARM = booleanPreferencesKey("use_full_screen_alarm")
     }
 
-    val calendarSyncEnabled: Flow<Boolean> = context.dataStore.data
-        .map { preferences ->
-            preferences[CALENDAR_SYNC_ENABLED] ?: false
-        }
-
-    val vibrationEnabled: Flow<Boolean> = context.dataStore.data
-        .map { preferences ->
-            preferences[VIBRATION_ENABLED] ?: true
-        }
-
-    val blocksPerHour: Flow<Int> = context.dataStore.data
-        .map { preferences ->
-            preferences[BLOCKS_PER_HOUR] ?: 4 // Default: 4 blocks (15 min each)
-        }
-
-    val restMinutes: Flow<Int> = context.dataStore.data
-        .map { preferences ->
-            preferences[REST_MINUTES] ?: 0 // Default: 0 min rest (Continuous Focus)
-        }
-
-    val alarmIntervalMinutes: Flow<Int> = context.dataStore.data
-        .map { preferences ->
-            preferences[ALARM_INTERVAL_MINUTES] ?: 15 // Default: 15 min interval
-        }
-
-    val defaultTotalMinutes: Flow<Int> = context.dataStore.data
-        .map { preferences ->
-            preferences[DEFAULT_TOTAL_MINUTES] ?: 60 // Default: 60 min
-        }
-
-    val soundEnabled: Flow<Boolean> = context.dataStore.data
-        .map { preferences ->
-            preferences[SOUND_ENABLED] ?: true
-        }
-
-    val focusVibrationPatternId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[FOCUS_VIBRATION_PATTERN_ID] ?: "focus_default"
-        }
-
-    val restVibrationPatternId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[REST_VIBRATION_PATTERN_ID] ?: "rest_default"
-        }
-
-    val finishVibrationPatternId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[FINISH_VIBRATION_PATTERN_ID] ?: "double"
-        }
-
-    val focusSoundId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[FOCUS_SOUND_ID] ?: "focus_start"
-        }
-
-    val restSoundId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[REST_SOUND_ID] ?: "rest_start"
-        }
-
-    val finishSoundId: Flow<String> = context.dataStore.data
-        .map { preferences ->
-            preferences[FINISH_SOUND_ID] ?: "gentle"
-        }
-
-    val focusRingtoneUri: Flow<String?> = context.dataStore.data
-        .map { preferences ->
-            preferences[FOCUS_RINGTONE_URI]
-        }
-
-    val restRingtoneUri: Flow<String?> = context.dataStore.data
-        .map { preferences ->
-            preferences[REST_RINGTONE_URI]
-        }
-
-    val finishRingtoneUri: Flow<String?> = context.dataStore.data
-        .map { preferences ->
-            preferences[FINISH_RINGTONE_URI]
-        }
-
-    val darkMode: Flow<Int> = context.dataStore.data
-        .map { preferences ->
-            preferences[DARK_MODE] ?: 0
-        }
-
-    val fontSizeScale: Flow<Float> = context.dataStore.data
-        .map { preferences ->
-            preferences[FONT_SIZE_SCALE] ?: 1.0f
-        }
-
-    val useFullScreenAlarm: Flow<Boolean> = context.dataStore.data
-        .map { preferences ->
-            preferences[USE_FULL_SCREEN_ALARM] ?: false
-        }
-
-    suspend fun setCalendarSyncEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[CALENDAR_SYNC_ENABLED] = enabled
-        }
+    val settings: Flow<AppSettings> = context.dataStore.data.map { preferences ->
+        AppSettings(
+            calendarSyncEnabled = preferences[CALENDAR_SYNC_ENABLED] ?: false,
+            vibrationEnabled = preferences[VIBRATION_ENABLED] ?: true,
+            storedRestMinutes = preferences[REST_MINUTES] ?: 0,
+            storedAlarmIntervalMinutes = preferences[ALARM_INTERVAL_MINUTES] ?: 15,
+            defaultTotalMinutes = preferences[DEFAULT_TOTAL_MINUTES] ?: 60,
+            soundEnabled = preferences[SOUND_ENABLED] ?: true,
+            focusVibrationPatternId = preferences[FOCUS_VIBRATION_PATTERN_ID] ?: "focus_default",
+            restVibrationPatternId = preferences[REST_VIBRATION_PATTERN_ID] ?: "rest_default",
+            finishVibrationPatternId = preferences[FINISH_VIBRATION_PATTERN_ID] ?: "double",
+            focusSoundId = preferences[FOCUS_SOUND_ID] ?: "focus_start",
+            restSoundId = preferences[REST_SOUND_ID] ?: "rest_start",
+            finishSoundId = preferences[FINISH_SOUND_ID] ?: "gentle",
+            focusRingtoneUri = preferences[FOCUS_RINGTONE_URI],
+            restRingtoneUri = preferences[REST_RINGTONE_URI],
+            finishRingtoneUri = preferences[FINISH_RINGTONE_URI],
+            darkMode = preferences[DARK_MODE] ?: 0,
+            fontSizeScale = preferences[FONT_SIZE_SCALE] ?: 1.0f,
+            useFullScreenAlarm = preferences[USE_FULL_SCREEN_ALARM] ?: false,
+        )
     }
 
-    suspend fun setBlocksPerHour(count: Int) {
+    suspend fun save(value: AppSettings) {
         context.dataStore.edit { preferences ->
-            preferences[BLOCKS_PER_HOUR] = count
-        }
-    }
-
-    suspend fun setRestMinutes(minutes: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[REST_MINUTES] = minutes
-        }
-    }
-
-    suspend fun setVibrationEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[VIBRATION_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setAlarmIntervalMinutes(minutes: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[ALARM_INTERVAL_MINUTES] = minutes
-        }
-    }
-
-    suspend fun setDefaultTotalMinutes(minutes: Int) {
-        context.dataStore.edit { preferences ->
-            preferences[DEFAULT_TOTAL_MINUTES] = minutes
-        }
-    }
-
-    suspend fun setSoundEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[SOUND_ENABLED] = enabled
-        }
-    }
-
-    suspend fun setFocusVibrationPatternId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[FOCUS_VIBRATION_PATTERN_ID] = id
-        }
-    }
-
-    suspend fun setRestVibrationPatternId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[REST_VIBRATION_PATTERN_ID] = id
-        }
-    }
-
-    suspend fun setFinishVibrationPatternId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[FINISH_VIBRATION_PATTERN_ID] = id
-        }
-    }
-
-    suspend fun setFocusSoundId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[FOCUS_SOUND_ID] = id
-        }
-    }
-
-    suspend fun setRestSoundId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[REST_SOUND_ID] = id
-        }
-    }
-
-    suspend fun setFinishSoundId(id: String) {
-        context.dataStore.edit { preferences ->
-            preferences[FINISH_SOUND_ID] = id
+            preferences[CALENDAR_SYNC_ENABLED] = value.calendarSyncEnabled
+            preferences[VIBRATION_ENABLED] = value.vibrationEnabled
+            preferences[REST_MINUTES] = value.storedRestMinutes
+            preferences[ALARM_INTERVAL_MINUTES] = value.storedAlarmIntervalMinutes
+            preferences[DEFAULT_TOTAL_MINUTES] = value.defaultTotalMinutes
+            preferences[SOUND_ENABLED] = value.soundEnabled
+            preferences[FOCUS_VIBRATION_PATTERN_ID] = value.focusVibrationPatternId
+            preferences[REST_VIBRATION_PATTERN_ID] = value.restVibrationPatternId
+            preferences[FINISH_VIBRATION_PATTERN_ID] = value.finishVibrationPatternId
+            preferences[FOCUS_SOUND_ID] = value.focusSoundId
+            preferences[REST_SOUND_ID] = value.restSoundId
+            preferences[FINISH_SOUND_ID] = value.finishSoundId
+            if (value.focusRingtoneUri == null) preferences.remove(FOCUS_RINGTONE_URI) else preferences[FOCUS_RINGTONE_URI] = value.focusRingtoneUri
+            if (value.restRingtoneUri == null) preferences.remove(REST_RINGTONE_URI) else preferences[REST_RINGTONE_URI] = value.restRingtoneUri
+            if (value.finishRingtoneUri == null) preferences.remove(FINISH_RINGTONE_URI) else preferences[FINISH_RINGTONE_URI] = value.finishRingtoneUri
+            preferences[DARK_MODE] = value.darkMode
+            preferences[FONT_SIZE_SCALE] = value.fontSizeScale
+            preferences[USE_FULL_SCREEN_ALARM] = value.useFullScreenAlarm
         }
     }
 
@@ -238,12 +132,6 @@ class SettingsRepository(private val context: Context) {
     suspend fun setFontSizeScale(scale: Float) {
         context.dataStore.edit { preferences ->
             preferences[FONT_SIZE_SCALE] = scale
-        }
-    }
-
-    suspend fun setUseFullScreenAlarm(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[USE_FULL_SCREEN_ALARM] = enabled
         }
     }
 

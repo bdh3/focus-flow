@@ -11,3 +11,19 @@ data class DailyStats(
     val completedTasksCount: Int = 0,
     val completedBlocksCount: Int = 0
 )
+
+data class DaySummary(
+    val date: String,
+    val focusMillis: Long,
+    val restMillis: Long,
+    val pauseMillis: Long,
+    val completedTasksCount: Int,
+    val completedBlocksCount: Int
+) {
+    val focusPercent: Int? get() {
+        val active = focusMillis + restMillis
+        return if (active == 0L) null else (focusMillis * 100.0 / active).toInt()
+    }
+
+    val totalMillis get() = focusMillis + restMillis + pauseMillis
+}

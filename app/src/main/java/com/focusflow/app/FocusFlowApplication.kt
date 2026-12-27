@@ -9,15 +9,24 @@ import com.focusflow.app.data.repository.StatsRepository
 import com.focusflow.app.data.repository.TaskRepository
 
 class FocusFlowApplication : Application() {
+    internal val sessions by lazy { com.focusflow.app.service.SessionController(this) }
+
     private val database by lazy {
         Room.databaseBuilder(
             this,
             AppDatabase::class.java,
             "focus_flow_db"
         )
-        .fallbackToDestructiveMigration()
-        .build()
+        .addMigrations(
+            com.focusflow.app.data.local.migration4To5,
+            com.focusflow.app.data.local.migration5To6
+        )
+        .build().also { db ->
+            com.focusflow.app.widget.TodayWidget.observe(this, db.invalidationTracker)
+        }
     }
+
+    internal val backups by lazy { database.backupDao() }
 
     val taskRepository by lazy {
         TaskRepository(database.taskDao())

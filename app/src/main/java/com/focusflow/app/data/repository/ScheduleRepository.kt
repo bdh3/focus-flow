@@ -6,6 +6,12 @@ import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
 
 class ScheduleRepository(private val scheduleDao: ScheduleDao) {
+
+    suspend fun editSchedule(id: String, title: String, minutes: Int) =
+        scheduleDao.editSchedule(id, title, minutes)
+
+    fun between(start: Long, end: Long) = scheduleDao.getSchedulesForDay(start, end)
+
     fun getSchedulesForDay(dateInMillis: Long): Flow<List<ScheduleBlock>> {
         val calendar = Calendar.getInstance().apply {
             timeInMillis = dateInMillis
@@ -21,21 +27,7 @@ class ScheduleRepository(private val scheduleDao: ScheduleDao) {
         return scheduleDao.getSchedulesForDay(startOfDay, endOfDay)
     }
 
-    suspend fun getScheduleById(id: String): ScheduleBlock? {
-        return scheduleDao.getScheduleById(id)
-    }
-
-    suspend fun insertSchedule(schedule: ScheduleBlock) {
-        scheduleDao.insertSchedule(schedule)
-    }
-
-    suspend fun updateSchedule(schedule: ScheduleBlock) {
-        scheduleDao.updateSchedule(schedule)
-    }
-
-    suspend fun deleteSchedule(schedule: ScheduleBlock) {
-        scheduleDao.deleteSchedule(schedule)
-    }
+    suspend fun insertSeries(items: List<ScheduleBlock>) = scheduleDao.insertSeries(items)
 
     fun getAllSchedules(): Flow<List<ScheduleBlock>> {
         return scheduleDao.getAllSchedules()

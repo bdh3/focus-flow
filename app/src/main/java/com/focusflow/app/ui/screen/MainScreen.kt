@@ -16,7 +16,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.focusflow.app.ui.viewmodel.SchedulerViewModel
+import com.focusflow.app.ui.viewmodel.*
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
     object Calendar : Screen("calendar", "캘린더", Icons.Default.DateRange)
@@ -26,7 +26,10 @@ sealed class Screen(val route: String, val label: String, val icon: ImageVector)
 
 @Composable
 fun MainScreen(
-    viewModel: SchedulerViewModel, 
+    viewModel: TimerViewModel,
+    calendar: CalendarViewModel,
+    settings: SettingsViewModel,
+    stats: StatsViewModel,
     rootNavController: NavController,
     startRoute: String? = null
 ) {
@@ -63,7 +66,7 @@ fun MainScreen(
                         onClick = {
                             // If we are currently on the calendar screen and navigating to a different screen
                             if (currentDestination?.route == Screen.Calendar.route && screen.route != Screen.Calendar.route) {
-                                viewModel.clearSelectedBlocks()
+                                calendar.clearSelectedBlocks()
                             }
                             navController.navigate(screen.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
@@ -84,7 +87,8 @@ fun MainScreen(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Calendar.route) { 
-                CalendarScreen(viewModel, onNavigateToTimer = {
+                CalendarScreen(calendar, onDeleted = viewModel::clearIfSelected, onNavigateToTimer = { schedule ->
+                    viewModel.loadScheduledSession(schedule)
                     navController.navigate(Screen.Timer.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
@@ -95,7 +99,8 @@ fun MainScreen(
                 }) 
             }
             composable(Screen.Timer.route) { 
-                SchedulerScreen(viewModel, onNavigateToCalendar = {
+                SchedulerScreen(viewModel, stats, onNavigateToCalendar = {
+                    calendar.selectDate(System.currentTimeMillis())
                     navController.navigate(Screen.Calendar.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
                             saveState = true
@@ -105,7 +110,7 @@ fun MainScreen(
                     }
                 }) 
             }
-            composable(Screen.Settings.route) { SettingsScreen(viewModel) }
+            composable(Screen.Settings.route) { SettingsScreen(settings) }
         }
     }
 }

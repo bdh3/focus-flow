@@ -1,32 +1,28 @@
 package com.focusflow.app.data.local
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Query
 import com.focusflow.app.model.Task
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
-    @Query("SELECT * FROM tasks ORDER BY createdAt DESC")
-    fun getAllTasks(): Flow<List<Task>>
+    @Query(TODAY_SQL)
+    fun getTasksForRange(start: Long, end: Long): Flow<List<Task>>
 
-    @Query("SELECT * FROM tasks WHERE (scheduledDateMillis >= :startOfDay AND scheduledDateMillis <= :endOfDay) OR scheduledDateMillis = 0 ORDER BY createdAt DESC")
-    fun getTasksForRange(startOfDay: Long, endOfDay: Long): Flow<List<Task>>
+    @Query("UPDATE tasks SET isCompleted = NOT isCompleted WHERE id = :id")
+    suspend fun toggle(id: String)
 
-    @Query("SELECT * FROM tasks WHERE scheduledDateMillis = :dateMillis OR scheduledDateMillis = 0 ORDER BY createdAt DESC")
-    fun getTasksForDate(dateMillis: Long): Flow<List<Task>>
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTask(task: Task): Long
-
-    @Update
-    suspend fun updateTask(task: Task): Int
-
-    @Delete
-    suspend fun deleteTask(task: Task): Int
-
-    @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :taskId")
-    suspend fun updateTaskCompletion(taskId: String, isCompleted: Boolean): Int
-
-    @Query("SELECT * FROM tasks WHERE id = :taskId LIMIT 1")
-    suspend fun getTaskById(taskId: String): Task?
+    @Query("DELETE FROM tasks WHERE id = :id")
+    suspend fun delete(id: String)
 }
+
+internal const val TODAY_SQL = """
+    SELECT t.*, COALESCE(p.startTimeMillis, 0) AS startTimeMillis,
+        COALESCE(p.durationMinutes, 0) AS durationMinutes, p.intervalMinutes, p.restMinutes
+    FROM tasks t LEFT JOIN plans p ON t.id = p.id
+    WHERE (p.startTimeMillis >= :start AND p.startTimeMillis < :end)
+       OR (p.id IS NULL AND (t.scheduledDateMillis = 0 OR
+           (t.scheduledDateMillis >= :start AND t.scheduledDateMillis < :end)))
+    ORDER BY p.id IS NULL, p.startTimeMillis, t.createdAt DESC, t.id
+"""
